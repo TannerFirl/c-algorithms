@@ -185,7 +185,44 @@ static void arraylist_sort_internal(ArrayListValue *list_data,
 		return;
 	}
 
-	/* Take the last item as the pivot. */
+	/* Choose a pivot using the median-of-three of the first, middle
+	 * and last elements, moving it into the last position.  Always
+	 * using the last element as the pivot (as before) degrades to
+	 * O(n^2) on inputs that are already sorted or reverse-sorted,
+	 * which are common in practice; median-of-three avoids this
+	 * worst case while leaving the rest of the partitioning logic
+	 * unchanged. */
+	{
+		unsigned int mid = list_length / 2;
+		unsigned int last = list_length - 1;
+
+		if (compare_func(list_data[0], list_data[mid]) > 0) {
+			tmp = list_data[0];
+			list_data[0] = list_data[mid];
+			list_data[mid] = tmp;
+		}
+		if (compare_func(list_data[0], list_data[last]) > 0) {
+			tmp = list_data[0];
+			list_data[0] = list_data[last];
+			list_data[last] = tmp;
+		}
+		if (compare_func(list_data[mid], list_data[last]) > 0) {
+			tmp = list_data[mid];
+			list_data[mid] = list_data[last];
+			list_data[last] = tmp;
+		}
+
+		/* At this point list_data[0] <= list_data[mid] <=
+		 * list_data[last], so the median of the three is at
+		 * list_data[mid].  Move it into the last position so
+		 * the existing last-element-pivot partitioning logic
+		 * below uses it as the pivot. */
+		tmp = list_data[mid];
+		list_data[mid] = list_data[last];
+		list_data[last] = tmp;
+	}
+
+	/* Take the last item (now the median-of-three pivot). */
 	pivot = list_data[list_length - 1];
 
 	/* Divide the list into two lists:
